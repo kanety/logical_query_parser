@@ -56,4 +56,16 @@ describe LogicalQueryParser::AssocResolver do
       expect(root.join_structure).to eq(tags: { doc: {} })
     end
   end
+
+  context 'with json paths' do
+    it 'resolves json paths' do
+      root = LogicalQueryParser::AssocResolver.new(Doc.all,  data: [:key1, :key2]).call
+      expect(root.columns).to eq([{ data: [:key1] }, { data: [:key2] }])
+    end
+
+    it 'resolves nested json path' do
+      root = LogicalQueryParser::AssocResolver.new(Doc.all, data: [key1: :key2]).call
+      expect(root.columns).to eq([{ data: [:key1, :key2] }])
+    end
+  end
 end

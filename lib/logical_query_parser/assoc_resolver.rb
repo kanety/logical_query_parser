@@ -41,12 +41,27 @@ module LogicalQueryParser
               node.children ||= []
               node.children << child
               resolve_assocs(reflection.klass, child, nested_column_or_assoc_hash)
+            elsif current_klass.columns_hash.key?(assoc_name.to_s)
+              node.columns += resolve_json_paths(assoc_name, nested_column_or_assoc_hash)
             end
           end
         else
           node.columns ||= []
           node.columns << column_or_assoc_hash
         end
+      end
+    end
+
+    def resolve_json_paths(column, options, keys = [])
+      case options
+      when Array
+        options.flat_map { |option| resolve_json_paths(column, option, keys) }
+      when Hash
+        options.flat_map do |key, nested_options|
+          resolve_json_paths(column, nested_options, keys + [key])
+        end
+      when String, Symbol
+        [{ column => keys + [options] }]
       end
     end
   end
