@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.7.0
+
+* Support json column search.
+
 ## 0.6.0
 
 * Support multiple associations and alias table names for `search` method.
