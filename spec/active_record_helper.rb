@@ -4,41 +4,52 @@ ActiveRecord::Base.establish_connection(
   ENV.fetch('DATABASE_URL') { { adapter: 'sqlite3', database: ':memory:' } }
 )
 
-json_column_type = case ActiveRecord::Base.connection.adapter_name
-                   when 'PostgreSQL', 'PostGIS' then :jsonb
-                   when 'Mysql2', 'Trilogy' then :json
-                   else :text
-                   end
+RSpec.configure do |config|
+  config.before(:suite) do
+    json_column_type = case ActiveRecord::Base.connection.adapter_name
+                      when 'PostgreSQL', 'PostGIS' then :jsonb
+                      when 'Mysql2', 'Trilogy' then :json
+                      else :text
+                      end
 
-connection = ActiveRecord::Base.connection
+    connection = ActiveRecord::Base.connection
 
-connection.create_table :docs, temporary: true do |t|
-  t.string :title
-  t.string :body
-  t.integer :rank
-  t.column :data, json_column_type
-  t.timestamps null: false
-end
+    connection.create_table :docs do |t|
+      t.string :title
+      t.string :body
+      t.integer :rank
+      t.column :data, json_column_type
+      t.timestamps null: false
+    end
 
-connection.create_table :tags, temporary: true do |t|
-  t.references :doc
-  t.string :name
-  t.column :data, json_column_type
-end
+    connection.create_table :tags do |t|
+      t.references :doc
+      t.string :name
+      t.column :data, json_column_type
+    end
 
-connection.create_table :flags, temporary: true do |t|
-  t.references :doc
-  t.string :name
-end
+    connection.create_table :flags do |t|
+      t.references :doc
+      t.string :name
+    end
 
-connection.create_table :users, temporary: true do |t|
-  t.references :tag
-  t.string :name
-end
+    connection.create_table :users do |t|
+      t.references :tag
+      t.string :name
+    end
 
-connection.create_table :notes, temporary: true do |t|
-  t.references :notable, polymorphic: true
-  t.string :body
+    connection.create_table :notes do |t|
+      t.references :notable, polymorphic: true
+      t.string :body
+    end
+  end
+
+  config.after(:suite) do
+    connection = ActiveRecord::Base.connection
+    %i[docs tags flags users notes].reverse.each do |table|
+      connection.drop_table(table, if_exists: true)
+    end
+  end
 end
 
 class Doc < ActiveRecord::Base
