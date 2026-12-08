@@ -36,9 +36,15 @@ connection.create_table :users, temporary: true do |t|
   t.string :name
 end
 
+connection.create_table :notes, temporary: true do |t|
+  t.references :notable, polymorphic: true
+  t.string :body
+end
+
 class Doc < ActiveRecord::Base
   has_many :tags
   has_many :flags
+  has_many :notes, as: :notable
 end
 
 class Tag < ActiveRecord::Base
@@ -52,6 +58,10 @@ class Flag < ActiveRecord::Base
 end
 
 class User < ActiveRecord::Base
+end
+
+class Note < ActiveRecord::Base
+  belongs_to :notable, polymorphic: true
 end
 
 def debug(str)

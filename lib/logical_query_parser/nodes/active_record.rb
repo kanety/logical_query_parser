@@ -74,22 +74,31 @@ module LogicalQueryParser
 
   module LiteralNode
     def to_sql(params)
-      operator, logic = operator_and_logic
+      root = params[:root]
       text = LogicalQueryParser.unquote(word.text_value)
-      
-      sql = build_arel(params[:root], operator, text).reduce(logic).to_sql
-      sql = "(#{sql})" if sql[0] != '(' && sql[-1] != ')'
+      if root.join_structure.empty?
+        sql = build_simple_sql(root, text)
+      else
+        sql = build_joined_sql(root, text)
+      end
       params[:_sql] << sql
     end
 
     private
 
-    def operator_and_logic
-      if negative.elements.size > 0
-        return :does_not_match, :and
-      else
-        return :matches, :or
-      end
+    def build_simple_sql(root, text)
+      operator, logic = negative.elements.size > 0 ? [:does_not_match, :and] : [:matches, :or]
+      sql = build_arel(root, operator, text).reduce(logic).to_sql
+      sql = "(#{sql})" if sql[0] != '(' && sql[-1] != ')'
+      sql
+    end
+
+    def build_joined_sql(root, text)
+      primary_key = root.arel_table[root.klass.primary_key]
+      subquery = root.klass.unscoped.left_joins(root.join_structure).where(build_arel(root, :matches, text).reduce(:or))
+      subquery = subquery.select(primary_key)
+      logic = negative.elements.size > 0 ? :not_in : :in
+      primary_key.send(logic, Arel.sql(subquery.to_sql)).to_sql
     end
 
     def build_arel(root, operator, text)
