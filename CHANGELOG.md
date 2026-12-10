@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.8.0
+
+* Use a subquery for each keyword in association searches, allowing keywords to match different associated records.
+* Avoid duplicate rows by keeping association joins inside the subqueries.
+
 ## 0.7.0
 
 * Support json column search.
