@@ -47,6 +47,7 @@ jobs:
 
     env:
       BUNDLE_GEMFILE: gemfiles/${{ matrix.gemfile }}.gemfile
+      DATABASE: ${{ matrix.database }}
 
     steps:
     - uses: actions/checkout@v5
@@ -57,15 +58,6 @@ jobs:
     - name: Bundle list
       run: |
         bundle list
-    - name: Test for sqlite
-      if: matrix.database == 'sqlite'
+    - name: Run test
       run: |
         DEBUG=1 bundle exec rspec
-    - name: Test for postgresql
-      if: matrix.database == 'postgresql'
-      run: |
-        DEBUG=1 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/lqp_test bundle exec rspec
-    - name: Test for mysql
-      if: matrix.database == 'mysql'
-      run: |
-        DEBUG=1 DATABASE_URL=mysql2://mysql:mysql@127.0.0.1:3306/lqp_test bundle exec rspec
